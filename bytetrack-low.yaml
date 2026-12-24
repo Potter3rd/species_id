@@ -1,0 +1,12 @@
+# ByteTrack thresholds matched to find_species.py (POSSIBLE = 0.05).
+# Stock bytetrack.yaml starts new tracks at 0.25, which silently drops every
+# weak open-vocabulary detection (typically 0.05-0.29) before it can get an ID.
+# Keep these in sync with POSSIBLE in find_species.py.
+
+tracker_type: bytetrack # (str) Tracker backend: bytetrack
+track_high_thresh: 0.05 # (float) First-stage match threshold; raise for cleaner tracks, lower to keep more
+track_low_thresh: 0.05 # (float) Second-stage threshold for low-score matches; balances recovery vs drift
+new_track_thresh: 0.05 # (float) Start a new track if no match >= this; higher reduces false tracks
+track_buffer: 30 # (int) Frames to keep lost tracks alive; higher handles occlusion, increases ID switches risk
+match_thresh: 0.8 # (float) Association similarity threshold (IoU/cost); tune with detector quality
+fuse_score: True # (bool) Fuse detection score with motion/IoU for matching; stabilizes weak detections
