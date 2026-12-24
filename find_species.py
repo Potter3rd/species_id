@@ -16,15 +16,15 @@ VIDEO_IN = "input.mp4"
 VIDEO_OUT = "annotated.mp4"
 DEFINITE = 0.50                # conf >= this -> definitive (green)
 POSSIBLE = 0.05                # conf >= this -> possible (yellow); tracker conf floor
-MODEL_WEIGHTS = "yoloe-26n-seg.mlpackage"  # open-vocabulary nano; first run downloads it + mobileclip2_b.ts once
+MODEL_WEIGHTS = "yoloe-26n-seg.mlpackage"  # made by export.py
 TRACKER = "bytetrack-low.yaml"  # tracker thresholds matched to POSSIBLE; stock bytetrack drops weak detections
-IMG_SIZE = 320
-FRAME_STRIDE = 3  # run the model every Nth frame; 2-3 is ~2-3x faster, still catches everything
+IMG_SIZE = 320                 # must match the export
+FRAME_STRIDE = 3  # run the model every Nth frame; 2-3 is ~2-3x faster, may miss very brief sightings
 MAX_SECONDS = 10              # test on the first 10 s; set to None for the full video
 
-# EDIT THIS: every animal you want boxed. "animal" is the catch-all for
-# anything not named above. Do NOT add plankton/snow-like words here.
-SPECIES = ["fish", "crab", "sea star", "squid", "jellyfish", "shrimp","octopus", "eel", "sea urchin", "animal"]
+# only used with .pt weights; for .mlpackage, edit the list in export.py
+SPECIES = ["fish", "crab", "sea star", "squid", "jellyfish", "shrimp",
+           "octopus", "eel", "sea urchin", "animal"]
 
 MIN_BOX_AREA = 400  # boxes smaller than this (px^2 on the original frame) are
                     # marine snow specks, not creatures; raise if snow still gets boxed
@@ -38,13 +38,14 @@ def pick_device():
     return "cpu"
 
 
-DEVICE = pick_device()
+# Core ML: "cpu" only handles the tensors; Ultralytics loads the model with CPU + Neural Engine
+DEVICE = "cpu" if MODEL_WEIGHTS.endswith(".mlpackage") else pick_device()
 print(f"Using device: {DEVICE}")
-QUANTIZE = 16 if DEVICE.startswith("cuda") else None  # FP16 math on CUDA, FP32 elsewhere
+QUANTIZE = 16 if DEVICE.startswith("cuda") else None  # FP16 on CUDA; Core ML precision is set at export
 
 model = YOLOE(MODEL_WEIGHTS)
 if MODEL_WEIGHTS.endswith(".pt"):
-    model.set_classes(SPECIES)  # .pt only: exported models (e.g. CoreML) already carry their classes
+    model.set_classes(SPECIES)  # exported models already carry their classes
 
 cap = cv2.VideoCapture(VIDEO_IN)
 if not cap.isOpened():
@@ -99,7 +100,8 @@ while True:
         continue
 
     i0 = time.perf_counter()
-    res = model.track(frame, persist=True, conf=POSSIBLE, verbose=False, imgsz=IMG_SIZE, device=DEVICE, quantize=QUANTIZE, tracker=TRACKER)[0]
+    res = model.track(frame, persist=True, conf=POSSIBLE, verbose=False, imgsz=IMG_SIZE,
+                      device=DEVICE, quantize=QUANTIZE, tracker=TRACKER)[0]
     t_infer += time.perf_counter() - i0
 
     if res.boxes is not None and len(res.boxes) > 0:
