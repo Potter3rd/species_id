@@ -16,13 +16,13 @@ VIDEO_IN = "input.mp4"
 VIDEO_OUT = "annotated.mp4"
 DEFINITE = 0.50                # conf >= this -> definitive (green)
 POSSIBLE = 0.05                # conf >= this -> possible (yellow); tracker conf floor
-MODEL_WEIGHTS = "yoloe-26n-seg.mlpackage"  # made by export.py
+MODEL_WEIGHTS = "yoloe-26n-seg.mlpackage"  # made by export_model.py
 TRACKER = "bytetrack-low.yaml"  # tracker thresholds matched to POSSIBLE; stock bytetrack drops weak detections
 IMG_SIZE = 320                 # must match the export
 FRAME_STRIDE = 3  # run the model every Nth frame; 2-3 is ~2-3x faster, may miss very brief sightings
 MAX_SECONDS = 10              # test on the first 10 s; set to None for the full video
 
-# only used with .pt weights; for .mlpackage, edit the list in export.py
+# only used with .pt weights; for .mlpackage, edit the list in export_model.py
 SPECIES = ["fish", "crab", "sea star", "squid", "jellyfish", "shrimp",
            "octopus", "eel", "sea urchin", "animal"]
 
@@ -103,6 +103,10 @@ while True:
     res = model.track(frame, persist=True, conf=POSSIBLE, verbose=False, imgsz=IMG_SIZE,
                       device=DEVICE, quantize=QUANTIZE, tracker=TRACKER)[0]
     t_infer += time.perf_counter() - i0
+
+    if frame_idx % 30 == 0:
+        total = (time.perf_counter() - i0) * 1000   # whole track() call, ms
+        print(res.speed, f"total={total:.0f} ms")   # "inference" = the model itself
 
     if res.boxes is not None and len(res.boxes) > 0:
         # draw every box, even if the tracker has no ID yet
