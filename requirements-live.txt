@@ -1,0 +1,5 @@
+av
+ultralytics
+mlx-sam
+opencv-python
+numpy
